@@ -44,6 +44,7 @@
     if (tabId === 'roadmapTab') renderRoadmap();
     if (tabId === 'questionnaireTab') loadQuestionnaireResponses();
     if (tabId === 'graduateDevTab' && window.GraduateDev) window.GraduateDev.render();
+    if (tabId === 'careerDirectoryTab' && window.CareerDirectory) window.CareerDirectory.init();
 
     // Auto-close mobile drawer on selection
     if (window.innerWidth <= 900) {
@@ -94,6 +95,9 @@
     }
     if (document.getElementById('dashboardTab')?.classList.contains('active') && window.FacultyDashboards) {
       window.FacultyDashboards.init();
+    }
+    if (document.getElementById('careerDirectoryTab')?.classList.contains('active') && window.CareerDirectory) {
+      window.CareerDirectory.init();
     }
   };
 

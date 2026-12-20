@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Career pages directory</title>
+<meta name="claude:search" content="A searchable grid of company, university and international organisation logos. Each tile opens that organisation's official careers page. Filter by sector or by Egypt-based employers. Looks like a careers portal or employer directory for graduates.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a calm directory. Sticky search row on top, filter chips, then a tight grid of logo tiles. One accent (deep teal). */
+:root{
+  --bg:#f4f6f7; --surface:#ffffff; --fg:#14201f; --muted:#5b6b69; --line:#d9e0df; --accent:#0b6b66; --accent-fg:#ffffff;
+  --accent-soft:#dff1ef; --tile-l:90%; --tile-s:42%; --mono-l:28%; --mono-s:52%; --shadow:0 1px 2px rgba(20,32,31,.06);
+  --display:"Space Grotesk","Segoe UI",system-ui,sans-serif; --body:"Inter","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1716; --surface:#172221; --fg:#e8f0ef; --muted:#9ab0ad; --line:#2a3b39; --accent:#4cc3ba; --accent-fg:#06201e;
+  --accent-soft:#17403d; --tile-l:24%; --tile-s:26%; --mono-l:82%; --mono-s:55%; --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1716; --surface:#172221; --fg:#e8f0ef; --muted:#9ab0ad; --line:#2a3b39; --accent:#4cc3ba; --accent-fg:#06201e;
+  --accent-soft:#17403d; --tile-l:24%; --tile-s:26%; --mono-l:82%; --mono-s:55%; --shadow:none; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-block:0 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+header{padding-block:32px 20px;display:flex;flex-direction:column;gap:6px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(26px,4vw,36px);line-height:1.15;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:62ch}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.search{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search input{flex:1 1 240px;min-width:0;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.search input::placeholder{color:var(--muted)}
+.count{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.chip.egy{border-style:dashed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{margin-top:28px}
+h2{font-family:var(--display);font-weight:500;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:12px}
+a.tile{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;text-decoration:none;color:inherit;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 10px 14px;box-shadow:var(--shadow);min-width:0;
+  transition:transform .15s ease,border-color .15s ease}
+a.tile:hover{transform:translateY(-2px);border-color:var(--accent)}
+.logo{width:64px;height:64px;border-radius:12px;display:grid;place-items:center;overflow:hidden;
+  background:hsl(var(--h) var(--tile-s) var(--tile-l));color:hsl(var(--h) var(--mono-s) var(--mono-l));font-family:var(--display);font-weight:600;font-size:22px}
+.logo.img{background:#fff;border:1px solid var(--line)}
+.logo img{width:44px;height:44px;object-fit:contain}
+.name{font-weight:600;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.meta{font-size:12px;color:var(--muted);line-height:1.35}
+.badge{font-size:11px;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 8px}
+.empty{padding:40px 0;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:13px;max-width:70ch}
+@media (prefers-reduced-motion:reduce){a.tile{transition:none}a.tile:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Career pages directory</h1>
+    <p>Pick an organisation to open its official careers page. Internships, graduate programmes and jobs are listed there, so check the page for the current deadline before you apply.</p>
+  </header>
+  <div class="bar">
+    <div class="search">
+      <input id="q" type="search" placeholder="Search by organisation, e.g. Google, UNDP, CIB" aria-label="Search organisations" autocomplete="off">
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by sector"></div>
+  </div>
+  <main id="out"></main>
+  <footer>Links go to each organisation's own website, which controls its listings and deadlines. Logos and names belong to their owners.</footer>
+</div>
+
+<script>
+// name, sector, region, careers URL, domain (for fallback), optional note
+const ORGS = [
+// Technology & AI
+["Google","Technology & AI","Global","https://www.google.com/about/careers/applications/","google.com"],
+["Microsoft","Technology & AI","Global","https://careers.microsoft.com/","microsoft.com"],
+["Amazon","Technology & AI","Global","https://www.amazon.jobs/","amazon.jobs"],
+["Amazon Web Services: data centers","Technology & AI","Global","https://atoz.amazon/en-gb/jobs/teams/amazon-web-services/data-centers#jobs-search","aws.amazon.com","Data center roles"],
+["Apple","Technology & AI","Global","https://jobs.apple.com/","apple.com"],
+["Meta","Technology & AI","Global","https://www.metacareers.com/","meta.com"],
+["NVIDIA","Technology & AI","Global","https://www.nvidia.com/en-us/about-nvidia/careers/","nvidia.com"],
+["Anthropic","Technology & AI","Global","https://www.anthropic.com/careers","anthropic.com"],
+["OpenAI","Technology & AI","Global","https://openai.com/careers/","openai.com"],
+["IBM","Technology & AI","Global","https://www.ibm.com/careers","ibm.com"],
+["Oracle","Technology & AI","Global","https://careers.oracle.com/","oracle.com"],
+["Cisco","Technology & AI","Global","https://jobs.cisco.com/","cisco.com"],
+["Intel","Technology & AI","Global","https://jobs.intel.com/","intel.com"],
+["SAP","Technology & AI","Global","https://jobs.sap.com/","sap.com"],
+["Salesforce","Technology & AI","Global","https://careers.salesforce.com/","salesforce.com"],
+["Dell Technologies","Technology & AI","Global","https://jobs.dell.com/","dell.com"],
+["Samsung","Technology & AI","Global","https://www.samsung.com/us/careers/","samsung.com"],
+["Siemens","Technology & AI","Global","https://jobs.siemens.com/","siemens.com"],
+["Uber","Technology & AI","Global","https://www.uber.com/us/en/careers/","uber.com"],
+["Netflix","Technology & AI","Global","https://jobs.netflix.com/","netflix.com"],
+["Spotify","Technology & AI","Global","https://www.lifeatspotify.com/jobs","spotify.com"],
+["Booking.com","Technology & AI","Global","https://careers.booking.com/","booking.com"],
+["Instabug","Technology & AI","Egypt","https://www.instabug.com/jobs","instabug.com"],
+["Careem","Technology & AI","MENA","https://careem.com/en-AE/careers","careem.com"],
+["Fawry","Technology & AI","Egypt","https://wuzzuf.net/jobs/careers/Fawry-Egypt-7193","fawry.com","Listed on Wuzzuf"],
+// Telecom
+["Vodafone Egypt","Telecom","Egypt","https://careers.vodafone.com/egypt/","vodafone.com"],
+["Orange Egypt","Telecom","Egypt","https://orange.jobs/gb/en/africa-middle-east/egypt","orange.com"],
+["Telecom Egypt","Telecom","Egypt","https://www.te.eg/about-te/careers-and-training","te.eg"],
+["Ericsson","Telecom","Global","https://www.ericsson.com/en/careers","ericsson.com"],
+["Nokia","Telecom","Global","https://www.nokia.com/about-us/careers/","nokia.com"],
+// Banks, consulting
+["CIB Egypt","Consulting & Finance","Egypt","https://www.cibeg.com/en/careers","cibeg.com"],
+["Banque Misr","Consulting & Finance","Egypt","https://banquemisr.com/en/Careers/Key-Hiring-Areas","banquemisr.com"],
+["Deloitte","Consulting & Finance","Global","https://www.deloitte.com/global/en/careers.html","deloitte.com"],
+["PwC","Consulting & Finance","Global","https://www.pwc.com/gx/en/careers.html","pwc.com"],
+["EY","Consulting & Finance","Global","https://www.ey.com/en_gl/careers","ey.com"],
+["KPMG","Consulting & Finance","Global","https://kpmg.com/xx/en/careers.html","kpmg.com"],
+["McKinsey & Company","Consulting & Finance","Global","https://www.mckinsey.com/careers","mckinsey.com"],
+["Boston Consulting Group","Consulting & Finance","Global","https://careers.bcg.com/","bcg.com"],
+["Accenture","Consulting & Finance","Global","https://www.accenture.com/us-en/careers","accenture.com"],
+["HSBC","Consulting & Finance","Global","https://www.hsbc.com/careers","hsbc.com"],
+["Citi","Consulting & Finance","Global","https://jobs.citi.com/","citigroup.com"],
+["J.P. Morgan","Consulting & Finance","Global","https://careers.jpmorgan.com/","jpmorganchase.com"],
+["Goldman Sachs","Consulting & Finance","Global","https://www.goldmansachs.com/careers/","goldmansachs.com"],
+// Industry & energy
+["Mercedes-Benz Group","Industry & Energy","Global","https://jobs.mercedes-benz.com/en?TargetGroup.Code=2&JobCategory.Code=%5B46%5D","mercedes-benz.com","Student roles, IT category"],
+["BMW Group","Industry & Energy","Global","https://www.bmwgroup.jobs/","bmwgroup.com"],
+["Bosch","Industry & Energy","Global","https://www.bosch.com/careers/","bosch.com"],
+["Schneider Electric","Industry & Energy","Global","https://www.se.com/ww/en/about-us/careers/","se.com"],
+["Orascom Construction","Industry & Energy","Egypt","https://careers.orascom.com","orascom.com"],
+["Shell","Industry & Energy","Global","https://www.shell.com/careers.html","shell.com"],
+["BP","Industry & Energy","Global","https://www.bp.com/en/global/corporate/careers.html","bp.com"],
+["TotalEnergies","Industry & Energy","Global","https://careers.totalenergies.com/","totalenergies.com"],
+["SLB","Industry & Energy","Global","https://careers.slb.com/","slb.com"],
+// Consumer & media
+["Disney: internships (US)","Consumer & Media","Global","https://join.disneycareers.com/global/en/united-states-internships","disney.com","US internships"],
+["Unilever","Consumer & Media","Global","https://careers.unilever.com/","unilever.com"],
+["Procter & Gamble","Consumer & Media","Global","https://www.pgcareers.com/","pg.com"],
+["Nestlé","Consumer & Media","Global","https://www.nestle.com/jobs","nestle.com"],
+["The Coca-Cola Company","Consumer & Media","Global","https://careers.coca-colacompany.com/","coca-colacompany.com"],
+["PepsiCo","Consumer & Media","Global","https://www.pepsicojobs.com/","pepsico.com"],
+// International organisations
+["United Nations","International organisations","Global","https://careers.un.org/","un.org"],
+["UN Volunteers (UNV)","International organisations","Global","https://www.unv.org/become-volunteer","unv.org","Volunteer assignments"],
+["UNDP","International organisations","Global","https://www.undp.org/careers","undp.org"],
+["UNICEF","International organisations","Global","https://www.unicef.org/careers","unicef.org"],
+["World Health Organization","International organisations","Global","https://careers.who.int/","who.int"],
+["World Bank Group","International organisations","Global","https://www.worldbank.org/en/about/careers","worldbank.org"],
+["IMF","International organisations","Global","https://www.imf.org/en/About/Jobs","imf.org"],
+["African Development Bank","International organisations","Global","https://www.afdb.org/en/about-us/careers","afdb.org"],
+["World Food Programme","International organisations","Global","https://www.wfp.org/careers","wfp.org"],
+["FAO","International organisations","Global","https://www.fao.org/employment/home/en/","fao.org"],
+["UNHCR","International organisations","Global","https://www.unhcr.org/careers","unhcr.org"],
+["UNESCO","International organisations","Global","https://www.unesco.org/en/careers","unesco.org"],
+["UN University (UNU)","International organisations","Global","https://careers.unu.edu","unu.edu"],
+["OECD","International organisations","Global","https://www.oecd.org/en/about/careers.html","oecd.org"],
+["European Union institutions","International organisations","Global","https://eu-careers.europa.eu/","europa.eu"],
+// Universities and research
+["The American University in Cairo","Universities & Research","Egypt","https://www.aucegypt.edu/about/careers","aucegypt.edu"],
+["KAUST","Universities & Research","MENA","https://www.kaust.edu.sa/en/about/careers","kaust.edu.sa"],
+["Stanford University","Universities & Research","Global","https://careersearch.stanford.edu/","stanford.edu"],
+["MIT","Universities & Research","Global","https://hr.mit.edu/careers","mit.edu"],
+["Harvard University","Universities & Research","Global","https://hr.harvard.edu/jobs","harvard.edu"],
+["University of Oxford","Universities & Research","Global","https://www.ox.ac.uk/about/jobs","ox.ac.uk"],
+["University of Cambridge","Universities & Research","Global","https://www.jobs.cam.ac.uk/","cam.ac.uk"],
+["Imperial College London","Universities & Research","Global","https://www.imperial.ac.uk/jobs/","imperial.ac.uk"],
+["ETH Zurich","Universities & Research","Global","https://jobs.ethz.ch/","ethz.ch"],
+["National University of Singapore","Universities & Research","Global","https://nus.edu.sg/careers","nus.edu.sg"],
+["CERN","Universities & Research","Global","https://careers.cern/","cern.ch"],
+];
+
+const LOCAL_LOGOS = {
+  "Google": "Google.webp",
+  "Microsoft": "Microsoft.webp",
+  "Amazon": "Amazon.webp",
+  "Amazon Web Services: data centers": "aws.jpg",
+  "Apple": "Apple.jpg",
+  "Meta": "Meta.jpg",
+  "NVIDIA": "NVIDIA.png",
+  "Anthropic": "Anthropic.jpg",
+  "OpenAI": "OpenAI.png",
+  "IBM": "IBM.png",
+  "Oracle": "Oracle.webp",
+  "Cisco": "Cisco.webp",
+  "Intel": "Intel.webp",
+  "SAP": "SAP.jpg",
+  "Salesforce": "Salesforce.jpg",
+  "Dell Technologies": "Dell Technologies.jpg",
+  "Samsung": "Samsung.jpg",
+  "Siemens": "Siemens.webp",
+  "Uber": "Uber.jpg",
+  "Netflix": "Netflix.webp",
+  "Spotify": "Spotify.jpg",
+  "Booking.com": "Booking.com.png",
+  "Instabug": "Instabug.png",
+  "Careem": "Careem.jpg",
+  "Fawry": "Fawry.webp",
+  "Vodafone Egypt": "Vodafone Egypt.jpg",
+  "Orange Egypt": "Orange Egypt.jpg",
+  "Telecom Egypt": "Telecom Egypt.png",
+  "Ericsson": "Ericsson.png",
+  "Nokia": "Nokia.webp",
+  "CIB Egypt": "CIB Egypt.jpg",
+  "Banque Misr": "Banque Misr.png",
+  "Deloitte": "Deloitte.png",
+  "PwC": "PwC.png",
+  "EY": "EY.png",
+  "KPMG": "KPMG.jpg",
+  "McKinsey & Company": "McKinsey & Company.png",
+  "Boston Consulting Group": "Boston Consulting Group.png",
+  "Accenture": "Accenture.jpg",
+  "HSBC": "HSBC.png",
+  "Citi": "Citi.jpg",
+  "J.P. Morgan": "J.P. Morgan.jpg",
+  "Goldman Sachs": "Goldman Sachs.jpg",
+  "Mercedes-Benz Group": "Mercedes-Benz Group.jpg",
+  "BMW Group": "BMW Group.png",
+  "Bosch": "Bosch.jpg",
+  "Schneider Electric": "Schneider Electric.webp",
+  "Orascom Construction": "Orascom Construction.jpg",
+  "Shell": "Shell.jpg",
+  "BP": "BP.jpg",
+  "TotalEnergies": "TotalEnergies.png",
+  "SLB": "SLB.jpg",
+  "Disney: internships (US)": "Disney.webp",
+  "Unilever": "Unilever.png",
+  "Procter & Gamble": "Procter & Gamble.png",
+  "Nestlé": "Nestlé.png",
+  "The Coca-Cola Company": "The Coca-Cola Company.jpg",
+  "PepsiCo": "PepsiCo.jpg",
+  "United Nations": "United Nations.png",
+  "UN Volunteers (UNV)": "UN Volunteers (UNV).png",
+  "UNDP": "UNDP.png",
+  "UNICEF": "UNICEF.png",
+  "World Health Organization": "World Health Organization.jpg",
+  "World Bank Group": "World Bank Group.jpg",
+  "IMF": "IMF.png",
+  "African Development Bank": "African Development Bank.png",
+  "World Food Programme": "World Food Programme.png",
+  "FAO": "FAO.png",
+  "UNHCR": "UNHCR.jpg",
+  "UN University (UNU)": "UN University (UNU).jpg",
+  "OECD": "OECD.jpeg",
+  "European Union institutions": "European Union institutions.webp",
+  "The American University in Cairo": "The American University in Cairo.jpg",
+  "KAUST": "KAUST.png",
+  "Stanford University": "Stanford University.jpg",
+  "MIT": "MIT.jpg",
+  "Harvard University": "Harvard University.webp",
+  "University of Oxford": "University of Oxford.png",
+  "University of Cambridge": "University of Cambridge.webp",
+  "Imperial College London": "Imperial College London.png",
+  "ETH Zurich": "ETH Zurich.jpg",
+  "National University of Singapore": "National University of Singapore.png",
+  "CERN": "CERN.png"
+};
+
+const SECTORS = ["Technology & AI","Telecom","Consulting & Finance","Industry & Energy","Consumer & Media","International organisations","Universities & Research"];
+const fallbackLogoUrl = d => "https://www.google.com/s2/favicons?domain=" + d + "&sz=128";
+const logoSrc = (name, dom) => LOCAL_LOGOS[name] ? "logos/" + encodeURIComponent(LOCAL_LOGOS[name]) : fallbackLogoUrl(dom);
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const mono = n => { const w = n.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase(); };
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let sector = "All", egyptOnly = false, query = "";
+const chips = document.getElementById("chips"), out = document.getElementById("out"), count = document.getElementById("count");
+
+function buildChips() {
+  const items = [["All", "All"], ...SECTORS.map(s => [s, s]), ["__egy", "Egypt-based"]];
+  chips.innerHTML = items.map(([k, label]) =>
+    `<button class="chip${k === "__egy" ? " egy" : ""}" data-k="${esc(k)}" aria-pressed="${k === "All"}">${esc(label)}</button>`).join("");
+}
+chips.addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  if (b.dataset.k === "__egy") { egyptOnly = !egyptOnly; b.setAttribute("aria-pressed", egyptOnly); }
+  else { sector = b.dataset.k; chips.querySelectorAll(".chip:not(.egy)").forEach(x => x.setAttribute("aria-pressed", x.dataset.k === sector)); }
+  render();
+});
+document.getElementById("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); render(); });
+
+function tile([name, sec, region, url, dom, note]) {
+  const h = hue(name);
+  const sub = note ? esc(note) : esc(region === "Global" ? sec : region);
+  return `<a class="tile" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(name)} careers page (opens in a new tab)">
+    <span class="logo" style="--h:${h}" data-n="${esc(name)}" data-d="${esc(dom)}">${esc(mono(name))}</span>
+    <span class="name">${esc(name)}</span>
+    <span class="meta">${sub}</span>
+    ${region === "Egypt" ? '<span class="badge">Egypt</span>' : ""}
+  </a>`;
+}
+function attachLogos() {
+  out.querySelectorAll(".logo").forEach(el => {
+    const img = new Image(); img.alt = ""; img.loading = "lazy";
+    let triedFallback = !LOCAL_LOGOS[el.dataset.n];
+    img.onload = () => { if (img.naturalWidth > 16) { el.classList.add("img"); el.textContent = ""; el.appendChild(img); } };
+    img.onerror = () => {
+      if (!triedFallback) { triedFallback = true; img.src = fallbackLogoUrl(el.dataset.d); }
+    };
+    img.src = logoSrc(el.dataset.n, el.dataset.d);
+  });
+}
+function render() {
+  const list = ORGS.filter(o => (sector === "All" || o[1] === sector) && (!egyptOnly || o[2] === "Egypt") && (!query || o[0].toLowerCase().includes(query)));
+  count.textContent = list.length + " of " + ORGS.length;
+  if (!list.length) { out.innerHTML = '<p class="empty">No organisation matches. Clear the search or choose another sector.</p>'; return; }
+  const groups = sector === "All" ? SECTORS : [sector];
+  out.innerHTML = groups.map(s => {
+    const items = list.filter(o => o[1] === s); if (!items.length) return "";
+    return `<section><h2>${esc(s)}</h2><div class="grid">${items.map(tile).join("")}</div></section>`;
+  }).join("");
+  attachLogos();
+}
+buildChips(); render();
+</script>
+</body>
+</html>

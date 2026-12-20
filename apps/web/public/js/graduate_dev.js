@@ -94,6 +94,7 @@
       { key: 'referenceLetters', icon: 'fa-envelope-open-text', label: t('Reference Letters', 'خطابات التوصية') },
       { key: 'iqReasoning', icon: 'fa-brain', label: t('IQ & Logical Reasoning', 'اختبار الذكاء والتفكير المنطقي') },
       { key: 'personalityCognitive', icon: 'fa-user-astronaut', label: t('Personality & Cognitive', 'الشخصية والوظائف الإدراكية') },
+      { key: 'efsetEnglish', icon: 'fa-language', label: t('English Level (EF SET)', 'تحديد مستوى الإنجليزية (EF SET)') },
     ];
 
     root.innerHTML = `
@@ -1413,6 +1414,106 @@
   }
 
   // -------------------------------------------------------------------------
+  // 6. ENGLISH LEVEL ASSESSMENT — EF SET
+  // -------------------------------------------------------------------------
+  function renderEfsetEnglish() {
+    const logs = state.selfAssessments.filter((a) => a.assessmentType === 'efset_english');
+    const cefrLevels = [
+      { lvl: 'A1 / A2', name: 'Basic User', desc: 'Everyday expressions, simple workplace instructions, and foundational reading.' },
+      { lvl: 'B1', name: 'Intermediate', desc: 'Clear standard communication, familiar work topics, and routine correspondence.' },
+      { lvl: 'B2', name: 'Upper Intermediate', desc: 'Fluent technical/business discussions, clear reports, and multinational collaboration.' },
+      { lvl: 'C1', name: 'Advanced', desc: 'Complex academic/technical texts, spontaneous expression, and leadership communication.' },
+      { lvl: 'C2', name: 'Proficient', desc: 'Near-native precision in nuanced professional, academic, and executive contexts.' },
+    ];
+
+    return `
+      <div class="gd-card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:1rem;">
+          <div style="flex:1;min-width:280px;">
+            <h3 style="color:var(--navy-deep);margin-bottom:0.5rem;"><i class="fas fa-language" style="color:var(--ocean-blue);"></i> ${t('English Level Assessment — EF SET', 'تحديد مستوى اللغة الإنجليزية — EF SET')}</h3>
+            <p style="font-size:0.9rem;color:var(--slate);margin-bottom:0.75rem;">
+              ${t(
+                'Benchmark your English reading, listening, and communication proficiency against the international CEFR standard (A1 to C2) with EF SET’s free online assessment.',
+                'قس مستوى إتقانك للغة الإنجليزية وفق الإطار الأوروبي المرجعي العام (A1 إلى C2) عبر اختبار EF SET المجاني عبر الإنترنت.'
+              )}
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:1rem;">
+              <a href="https://www.efset.org/" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                <i class="fas fa-arrow-up-right-from-square"></i> ${t('Take the EF SET Assessment', 'بدء اختبار EF SET للغة الإنجليزية')}
+              </a>
+              <a href="https://www.efset.org/cefr/" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+                <i class="fas fa-circle-info"></i> ${t('About CEFR Levels (A1–C2)', 'دليل مستويات CEFR')}
+              </a>
+            </div>
+          </div>
+          <div style="background:var(--ice-blue);padding:1rem 1.25rem;border-radius:var(--radius-md);min-width:240px;">
+            <strong style="color:var(--navy-deep);display:block;margin-bottom:0.35rem;">${t('Assessment Format', 'مواصفات الاختبار')}</strong>
+            <div style="font-size:0.85rem;">• Free standardized online English test</div>
+            <div style="font-size:0.85rem;">• Aligned with CEFR (A1 – C2)</div>
+            <div style="font-size:0.85rem;">• 15-min Quick Check or 50-min Certificate</div>
+            <div style="font-size:0.85rem;">• Zero student data sent from this portal</div>
+          </div>
+        </div>
+
+        <div class="gd-disclaimer">
+          <strong><i class="fas fa-triangle-exclamation"></i> ${t('Important Disclaimer:', 'تنبيه هام:')}</strong>
+          ${t(
+            'EF SET is an independent external English assessment. Self-reported results saved below are personal unverified records and do not replace official Sadat Academy language credentials.',
+            'اختبار EF SET هو تقييم خارجي مستقل. النتائج المسجلة أدناه هي ملاحظات شخصية غير موثقة ولا تُعد شهادة لغوية رسمية من الأكاديمية.'
+          )}
+        </div>
+      </div>
+
+      <div class="gd-card">
+        <h4 style="color:var(--navy-deep);margin-bottom:0.75rem;">${t('CEFR Proficiency Levels (Useful for Your CV Languages Section)', 'مستويات الكفاءة الأوروبية CEFR (مفيدة لقسم اللغات بالسيرة الذاتية)')}</h4>
+        <div class="gd-grid-2">
+          ${cefrLevels
+            .map(
+              (c) => `
+            <div style="padding:0.75rem;background:var(--ice-blue);border-radius:var(--radius-md);">
+              <strong style="color:var(--navy-deep);">${c.lvl} — ${c.name}</strong>
+              <p style="font-size:0.8rem;color:var(--slate);margin:0.2rem 0 0;">${c.desc}</p>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div class="gd-card">
+        <h4 style="color:var(--navy-deep);margin-bottom:0.5rem;">${t('Optional Self-Reported Result & Reflection (Unverified)', 'تسجيل النتيجة والملاحظات اختيارياً (غير موثق)')}</h4>
+        <p style="font-size:0.8rem;color:var(--slate);margin-bottom:0.75rem;">${t('Optional personal log. You can also update your Languages section in the AI CV Builder.', 'سجل شخصي اختياري؛ ويمكنك استخدام مستواك في قسم اللغات بمنشئ السيرة الذاتية.')}</p>
+        <div class="gd-grid-2">
+          <div>
+            <div class="form-group">
+              <label>${t('Self-Reported CEFR Level / Score', 'المستوى / الدرجة المسجلة')}</label>
+              <input id="efsetResultInput" class="form-control" placeholder="e.g. C1 Advanced (66/100)">
+            </div>
+            <div class="form-group">
+              <label>${t('Skill Notes (Reading / Listening / Speaking)', 'ملاحظات المهارات اللغوية')}</label>
+              <textarea id="efsetNotesInput" class="form-control" rows="2" placeholder="Which English skills do you want to strengthen next?"></textarea>
+            </div>
+            <button type="button" class="btn btn-outline" onclick="window.GraduateDev.saveSelfAssessment('efset_english')">${t('Save Optional Reflection', 'حفظ النتيجة')}</button>
+          </div>
+          <div>
+            ${
+              logs.length === 0
+                ? `<p style="font-size:0.84rem;color:var(--slate);">${t('No optional EF SET records saved.', 'لا توجد سجلات محفوظة.')}</p>`
+                : logs
+                    .map(
+                      (l) => `<div style="padding:0.6rem;background:var(--ice-blue);border-radius:var(--radius-md);margin-bottom:0.4rem;font-size:0.82rem;display:flex;justify-content:space-between;align-items:center;">
+                        <div><span class="gd-badge gd-badge-unverified">Unverified Self-Report</span> <strong>${esc(l.selfReportedResult)}</strong><div>${esc(l.reflectionNotes)}</div></div>
+                        <button type="button" class="btn btn-outline" style="padding:0.2rem 0.45rem;font-size:0.72rem;" onclick="window.GraduateDev.deleteSelfAssessment('${l.id}')"><i class="fas fa-trash"></i></button>
+                      </div>`
+                    )
+                    .join('')
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // -------------------------------------------------------------------------
   // Public Controller API
   // -------------------------------------------------------------------------
   window.GraduateDev = {
@@ -1437,6 +1538,9 @@
         } else if (state.activeTool === 'personalityCognitive') {
           await loadSelfAssessments();
           renderShell(renderPersonalityCognitive());
+        } else if (state.activeTool === 'efsetEnglish') {
+          await loadSelfAssessments();
+          renderShell(renderEfsetEnglish());
         }
       } catch (err) {
         state.error = err.message;
@@ -1840,11 +1944,16 @@
       await this.selectRefLetter(id);
     },
 
-    // Self Assessments (Mensa / Sakinorva)
+    // Self Assessments (Mensa / Sakinorva / EF SET)
     async saveSelfAssessment(type) {
-      const isMensa = type === 'mensa_iq';
-      const resultEl = document.getElementById(isMensa ? 'mensaResultInput' : 'sakinorvaResultInput');
-      const notesEl = document.getElementById(isMensa ? 'mensaNotesInput' : 'sakinorvaNotesInput');
+      const cfg = {
+        mensa_iq: { res: 'mensaResultInput', notes: 'mensaNotesInput', view: renderIqReasoning },
+        sakinorva_cognitive: { res: 'sakinorvaResultInput', notes: 'sakinorvaNotesInput', view: renderPersonalityCognitive },
+        efset_english: { res: 'efsetResultInput', notes: 'efsetNotesInput', view: renderEfsetEnglish },
+      }[type];
+      if (!cfg) return;
+      const resultEl = document.getElementById(cfg.res);
+      const notesEl = document.getElementById(cfg.notes);
       await apiJson('/self-assessments', {
         method: 'POST',
         body: JSON.stringify({
@@ -1854,12 +1963,18 @@
         }),
       });
       await loadSelfAssessments();
-      renderShell(isMensa ? renderIqReasoning() : renderPersonalityCognitive());
+      renderShell(cfg.view());
     },
     async deleteSelfAssessment(id) {
       await apiJson(`/self-assessments/${id}`, { method: 'DELETE' });
       await loadSelfAssessments();
-      renderShell(state.activeTool === 'iqReasoning' ? renderIqReasoning() : renderPersonalityCognitive());
+      const view =
+        state.activeTool === 'iqReasoning'
+          ? renderIqReasoning()
+          : state.activeTool === 'efsetEnglish'
+          ? renderEfsetEnglish()
+          : renderPersonalityCognitive();
+      renderShell(view);
     },
   };
 })();

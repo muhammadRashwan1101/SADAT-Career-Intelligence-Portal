@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const db = require('../db');
 const { getSessionUser } = require('./auth');
 
-const ALLOWED_TYPES = new Set(['mensa_iq', 'sakinorva_cognitive']);
+const ALLOWED_TYPES = new Set(['mensa_iq', 'sakinorva_cognitive', 'efset_english']);
 
 function sendJson(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });

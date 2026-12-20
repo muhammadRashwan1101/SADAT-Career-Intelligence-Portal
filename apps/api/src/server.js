@@ -32,6 +32,8 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon'
 };
@@ -120,7 +122,18 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 2. Static Web Serving
-      let filePath = path.join(WEB_DIR, pathName === '/' ? 'index.html' : pathName);
+      let decodedPath = '/';
+      try {
+        decodedPath = decodeURIComponent(pathName);
+      } catch (_) {
+        decodedPath = pathName;
+      }
+      const relPath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
+      let filePath = path.resolve(WEB_DIR, relPath);
+      if (!filePath.startsWith(path.resolve(WEB_DIR))) {
+        res.writeHead(403, { 'Content-Type': 'text/plain' });
+        return res.end('Forbidden');
+      }
       if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         filePath = path.join(WEB_DIR, 'index.html');
       }

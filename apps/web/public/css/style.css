@@ -1944,3 +1944,138 @@ a.cv-contact-link:hover {
   color: var(--navy-deep);
   font-size: 0.74rem;
 }
+
+/* Native Sadat-Styled Career Pages Directory */
+.cd-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.cd-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+.cd-search-input-wrap {
+  position: relative;
+  flex: 1 1 260px;
+}
+.cd-search-input-wrap i {
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  transform: translateY(-50%);
+  color: var(--slate);
+  pointer-events: none;
+}
+[dir="rtl"] .cd-search-input-wrap i {
+  left: auto;
+  right: 0.85rem;
+}
+.cd-search-input-wrap input {
+  padding-left: 2.35rem;
+}
+[dir="rtl"] .cd-search-input-wrap input {
+  padding-left: 0.85rem;
+  padding-right: 2.35rem;
+}
+.cd-sector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
+.cd-sector-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--navy-deep);
+}
+.cd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 0.85rem;
+}
+.cd-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.45rem;
+  padding: 1rem 0.75rem;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.cd-tile:hover {
+  transform: translateY(-2px);
+  background: #ffffff;
+  border-color: var(--ocean-blue);
+  box-shadow: var(--shadow-hover);
+}
+.cd-logo-box {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cd-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cd-logo-fallback {
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--navy-deep);
+  background: var(--ice-blue);
+  border-radius: 8px;
+}
+.cd-org-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--navy-deep);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.cd-org-meta {
+  font-size: 0.72rem;
+  color: var(--slate);
+  line-height: 1.3;
+}
+.cd-region-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  margin-top: auto;
+}
+.cd-region-egypt {
+  background: #DCFCE7;
+  color: #166534;
+}
+.cd-region-mena {
+  background: #E0F2FE;
+  color: #075985;
+}
+.cd-region-global {
+  background: var(--ice-blue);
+  color: var(--ocean-blue);
+}

@@ -89,6 +89,9 @@
       <button class="nav-tab" data-tab="graduateDevTab" onclick="window.switchTab('graduateDevTab')">
         <i class="fas fa-compass"></i> <span class="nav-tab-label" data-i18n="tabGraduateDev">Graduate Development</span>
       </button>
+      <button class="nav-tab" data-tab="careerDirectoryTab" onclick="window.switchTab('careerDirectoryTab')">
+        <i class="fas fa-globe"></i> <span class="nav-tab-label" data-i18n="tabCareerDirectory">Career Pages Directory</span>
+      </button>
 
       <div class="sidebar-portal-switcher">
         <div class="sidebar-section-label" data-i18n="switchPortalTitle">SWITCH PORTAL</div>
@@ -275,9 +278,14 @@
       <div id="exploreJobsGrid" class="job-grid"></div>
     </section>
 
-    <!-- TAB 8: GRADUATE DEVELOPMENT HUB (CV Builder, OCR Scanner, Reference Letters, Mensa IQ, Sakinorva) -->
+    <!-- TAB 8: GRADUATE DEVELOPMENT HUB (CV Builder, Reference Letters, Mensa IQ, Sakinorva, EF SET) -->
     <section id="graduateDevTab" class="tab-pane">
       <div id="graduateDevRoot"></div>
+    </section>
+
+    <!-- TAB 9: CAREER PAGES DIRECTORY -->
+    <section id="careerDirectoryTab" class="tab-pane">
+      <div id="careerDirectoryRoot"></div>
     </section>
 
   </main>
@@ -303,6 +311,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/app.js"></script>
   <script src="js/dashboards.js"></script>
+  <script src="js/career_directory.js"></script>
   <script src="js/graduate_dev.js"></script>
 </body>
 </html>
