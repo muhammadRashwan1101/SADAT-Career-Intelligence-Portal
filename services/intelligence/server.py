@@ -6,6 +6,8 @@ Private REST RPC Service interfacing with matching_engine, recommendation_catalo
 import os
 import sys
 import json
+import base64
+import shutil
 import urllib.parse
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -20,6 +22,33 @@ from matcher import (
 )
 from engine import CERTIFICATES, MISSING_SKILLS_14, RECOMMENDATIONS, WEIGHTS, ASSUMED
 import linkedin_jobs_scraper
+import cv_builder
+import certificate_ocr
+import transcript_ocr
+
+def get_ocr_diagnostics():
+    tess_cmd = certificate_ocr.TESSERACT_CMD or shutil.which("tesseract")
+    if not tess_cmd:
+        for candidate in (
+            r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+            r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Programs\Tesseract-OCR\tesseract.exe"),
+        ):
+            if candidate and os.path.exists(candidate):
+                tess_cmd = candidate
+                break
+    arabic_available = False
+    if tess_cmd:
+        certificate_ocr.pytesseract.pytesseract.tesseract_cmd = tess_cmd
+        tessdata_dir = os.path.join(os.path.dirname(tess_cmd), "tessdata")
+        arabic_available = os.path.exists(os.path.join(tessdata_dir, "ara.traineddata"))
+    return {
+        "tesseract_available": bool(tess_cmd),
+        "tesseract_path": tess_cmd,
+        "arabic_available": arabic_available,
+        "llm_configured": bool(os.getenv("ANTHROPIC_API_KEY")),
+        "supported_categories": ["english_certificate", "arabic_certificate", "arabic_transcript", "english_transcript"],
+    }
 
 market_skills_path = os.path.join(DATA_DIR, "market_vs_cohort_skills.csv")
 role_summary_path = os.path.join(DATA_DIR, "role_summary.csv")
@@ -143,6 +172,22 @@ class IntelligenceRequestHandler(SimpleHTTPRequestHandler):
             self.send_json({"jobs": df.head(100).to_dict(orient="records"), "total": len(df)})
             return
 
+        elif path == "/internal/cv/spec":
+            self.send_json({
+                "form_spec": cv_builder.FORM_SPEC,
+                "templates": cv_builder.TEMPLATES,
+                "template_names": cv_builder.TEMPLATE_NAMES,
+                "layouts": cv_builder.LAYOUTS,
+                "cefr": cv_builder.CEFR,
+                "section_titles": cv_builder.SECTION_TITLES,
+                "default_order": cv_builder.DEFAULT_ORDER,
+            })
+            return
+
+        elif path == "/internal/ocr/status":
+            self.send_json(get_ocr_diagnostics())
+            return
+
         self.send_json({"error": f"Path {path} not found"}, 404)
 
     def do_POST(self):
@@ -184,6 +229,100 @@ class IntelligenceRequestHandler(SimpleHTTPRequestHandler):
                 "message": f"Scraper invoked for location {location} ({pages} pages)",
                 "keywords": keywords or linkedin_jobs_scraper.DEFAULT_KEYWORDS[:5]
             })
+            return
+
+        elif path == "/internal/cv/build":
+            try:
+                cv_data = payload.get("cv") or {}
+                out_dir = payload.get("out_dir") or "cv_out"
+                job_skills = payload.get("job_skills")
+                formats = tuple(payload.get("formats") or ("pdf", "docx"))
+                template = payload.get("template")
+                res = cv_builder.build_cv(cv_data, out_dir=out_dir, job_skills=job_skills, formats=formats, template=template)
+                self.send_json(res)
+            except cv_builder.CVValidationError as ve:
+                self.send_json({"error": "CV validation failed", "problems": ve.problems}, 422)
+            except Exception as exc:
+                self.send_json({"error": str(exc)}, 500)
+            return
+
+        elif path == "/internal/cv/suggest-skills":
+            job = payload.get("job") or {}
+            min_level = int(payload.get("min_level", 50))
+            self.send_json(cv_builder.suggest_skills(job, min_level=min_level))
+            return
+
+        elif path == "/internal/ocr/extract":
+            doc_type = payload.get("doc_type")
+            image_b64 = payload.get("image_base64")
+            use_llm = bool(payload.get("use_llm_fallback", True))
+            diag = get_ocr_diagnostics()
+            if not image_b64:
+                self.send_json({"error": "Missing image_base64"}, 400)
+                return
+            try:
+                raw_bytes = base64.b64decode(image_b64)
+            except Exception:
+                self.send_json({"error": "Invalid base64 image payload"}, 400)
+                return
+
+            if doc_type in ("english_certificate", "arabic_certificate"):
+                if not diag["tesseract_available"] and not (use_llm and diag["llm_configured"]):
+                    self.send_json({
+                        "doc_type": doc_type,
+                        "source": "manual_review_fallback",
+                        "fields": {},
+                        "needs_review": True,
+                        "issues": ["tesseract_not_installed", "llm_unavailable"],
+                        "raw_text": "",
+                        "ocr_diagnostics": diag,
+                    })
+                    return
+                try:
+                    res = certificate_ocr.process(raw_bytes, doc_type, use_llm_fallback=use_llm)
+                    res["ocr_diagnostics"] = diag
+                    self.send_json(res)
+                except Exception as exc:
+                    self.send_json({
+                        "doc_type": doc_type,
+                        "source": "manual_review_fallback",
+                        "fields": {},
+                        "needs_review": True,
+                        "issues": [f"ocr_error:{str(exc)}"],
+                        "raw_text": "",
+                        "ocr_diagnostics": diag,
+                    })
+                return
+
+            if doc_type in ("arabic_transcript", "english_transcript"):
+                if not diag["llm_configured"] and not diag["tesseract_available"]:
+                    self.send_json({
+                        "doc_type": doc_type,
+                        "source": "manual_review_fallback",
+                        "data": None,
+                        "needs_review": True,
+                        "issues": ["llm_unavailable", "tesseract_not_installed"],
+                        "raw_text": "",
+                        "ocr_diagnostics": diag,
+                    })
+                    return
+                try:
+                    res = transcript_ocr.process_transcript(raw_bytes, doc_type, fallback_ocr=diag["tesseract_available"])
+                    res["ocr_diagnostics"] = diag
+                    self.send_json(res)
+                except Exception as exc:
+                    self.send_json({
+                        "doc_type": doc_type,
+                        "source": "manual_review_fallback",
+                        "data": None,
+                        "needs_review": True,
+                        "issues": [f"ocr_error:{str(exc)}"],
+                        "raw_text": "",
+                        "ocr_diagnostics": diag,
+                    })
+                return
+
+            self.send_json({"error": f"Unsupported doc_type: {doc_type}"}, 400)
             return
 
         self.send_json({"error": f"Path {path} not found"}, 404)

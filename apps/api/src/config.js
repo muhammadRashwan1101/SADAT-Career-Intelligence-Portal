@@ -1,16 +1,26 @@
 /**
  * Application Configuration
  */
+const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT_DIR = path.resolve(__dirname, '../../..');
 const DATA_DIR = path.join(ROOT_DIR, 'data');
 const STORAGE_DIR = path.join(ROOT_DIR, 'storage');
+const VENV_PYTHON = path.join(ROOT_DIR, '.venv', 'Scripts', 'python.exe');
+const ORANGE_PYTHON = 'C:\\Users\\elmasria\\AppData\\Local\\Programs\\Orange\\python.exe';
+
+function resolvePythonExecutable() {
+  if (process.env.PYTHON_EXECUTABLE) return process.env.PYTHON_EXECUTABLE;
+  if (fs.existsSync(VENV_PYTHON)) return VENV_PYTHON;
+  if (fs.existsSync(ORANGE_PYTHON)) return ORANGE_PYTHON;
+  return 'python';
+}
 
 module.exports = {
-  PORT: process.env.PORT || 5000,
+  PORT: process.env.PORT || 5174,
   PYTHON_SERVICE_URL: process.env.PYTHON_SERVICE_URL || 'http://127.0.0.1:8000',
-  PYTHON_EXECUTABLE: process.env.PYTHON_EXECUTABLE || 'C:\\Users\\elmasria\\AppData\\Local\\Programs\\Orange\\python.exe',
+  PYTHON_EXECUTABLE: resolvePythonExecutable(),
   ROOT_DIR,
   DATA_DIR,
   STORAGE_DIR,

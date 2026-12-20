@@ -75,6 +75,15 @@ async function handleStudentRoutes(req, res, path, method) {
   // Support cohort switching for academic advisors / simulation
   if (path === '/api/v1/students/cohort' && method === 'GET') {
     const students = db.prepare('SELECT student_id, full_name, gpa, grade_label FROM students ORDER BY student_id ASC LIMIT 50').all();
+    const hasCurrent = students.some(s => s.student_id === user.studentId);
+    if (!hasCurrent) {
+      students.unshift({
+        student_id: user.studentId,
+        full_name: user.fullName,
+        gpa: user.gpa,
+        grade_label: user.gradeLabel
+      });
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ cohort: students }));
     return true;

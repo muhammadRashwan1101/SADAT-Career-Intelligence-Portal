@@ -23,6 +23,20 @@ async function checkHealth() {
 }
 
 async function evaluateStudent(payload) {
+  const enrichedPayload = { ...payload };
+  if (!enrichedPayload.custom_grades && enrichedPayload.student_id) {
+    // Supply SQLite grades for SSO/external students not present in the CSV cohort
+    if (!/^SAD2026\d{4}$/.test(String(enrichedPayload.student_id))) {
+      const db = require('./db');
+      const rows = db
+        .prepare('SELECT course_id as Course_ID, mark as M_Mark FROM student_grades WHERE student_id = ?')
+        .all(enrichedPayload.student_id);
+      if (rows.length > 0) {
+        enrichedPayload.custom_grades = rows;
+      }
+    }
+  }
+
   // 1. Try internal HTTP RPC service
   try {
     const res = await fetch(`${PYTHON_SERVICE_URL}/internal/evaluate`, {
@@ -31,7 +45,7 @@ async function evaluateStudent(payload) {
         'Content-Type': 'application/json',
         'X-Internal-Token': config.INTERNAL_API_SECRET
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(enrichedPayload),
       signal: AbortSignal.timeout(6000)
     });
     if (res.ok) {
@@ -72,7 +86,7 @@ print(json.dumps(res, default=default_json, ensure_ascii=False))
       config.PYTHON_EXECUTABLE,
       ['-c', script],
       {
-        input: JSON.stringify(payload),
+        input: JSON.stringify(enrichedPayload),
         encoding: 'utf-8',
         maxBuffer: 20 * 1024 * 1024
       }
@@ -122,5 +136,138 @@ module.exports = {
   checkHealth,
   evaluateStudent,
   getMissingSkills,
-  getCertificates
+  getCertificates,
+  getCvFormSpec,
+  buildCv,
+  suggestCvSkills,
+  getOcrStatus,
+  extractDocumentOcr
 };
+
+async function getCvFormSpec() {
+  try {
+    const res = await fetch(`${PYTHON_SERVICE_URL}/internal/cv/spec`, { signal: AbortSignal.timeout(2500) });
+    if (res.ok) return await res.json();
+  } catch (_) {}
+
+  const script = `
+import sys, json
+sys.path.insert(0, r"${path.join(config.ROOT_DIR, 'services', 'intelligence')}")
+import cv_builder
+print(json.dumps({
+  "form_spec": cv_builder.FORM_SPEC,
+  "templates": cv_builder.TEMPLATES,
+  "template_names": cv_builder.TEMPLATE_NAMES,
+  "layouts": cv_builder.LAYOUTS,
+  "cefr": cv_builder.CEFR,
+  "section_titles": cv_builder.SECTION_TITLES,
+  "default_order": cv_builder.DEFAULT_ORDER
+}, ensure_ascii=False))
+`;
+  const output = execFileSync(config.PYTHON_EXECUTABLE, ['-c', script], { encoding: 'utf-8' });
+  return JSON.parse(output.trim());
+}
+
+async function buildCv(payload) {
+  try {
+    const res = await fetch(`${PYTHON_SERVICE_URL}/internal/cv/build`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Token': config.INTERNAL_API_SECRET },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      const err = new Error(data.error || 'CV build failed');
+      err.statusCode = res.status;
+      err.problems = data.problems;
+      throw err;
+    }
+    return data;
+  } catch (httpErr) {
+    if (httpErr.statusCode === 422) throw httpErr;
+  }
+
+  const script = `
+import sys, json
+sys.path.insert(0, r"${path.join(config.ROOT_DIR, 'services', 'intelligence')}")
+import cv_builder
+payload = json.loads(sys.stdin.read())
+try:
+  res = cv_builder.build_cv(
+    payload.get("cv") or {},
+    out_dir=payload.get("out_dir") or "cv_out",
+    job_skills=payload.get("job_skills"),
+    formats=tuple(payload.get("formats") or ("pdf", "docx")),
+    template=payload.get("template")
+  )
+  print(json.dumps({"ok": True, "result": res}, ensure_ascii=False))
+except cv_builder.CVValidationError as ve:
+  print(json.dumps({"ok": False, "status": 422, "error": "CV validation failed", "problems": ve.problems}, ensure_ascii=False))
+`;
+  const output = execFileSync(config.PYTHON_EXECUTABLE, ['-c', script], {
+    input: JSON.stringify(payload),
+    encoding: 'utf-8',
+    maxBuffer: 20 * 1024 * 1024
+  });
+  const parsed = JSON.parse(output.trim());
+  if (!parsed.ok) {
+    const err = new Error(parsed.error || 'CV validation failed');
+    err.statusCode = parsed.status || 422;
+    err.problems = parsed.problems;
+    throw err;
+  }
+  return parsed.result;
+}
+
+async function suggestCvSkills(job, minLevel = 50) {
+  try {
+    const res = await fetch(`${PYTHON_SERVICE_URL}/internal/cv/suggest-skills`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Token': config.INTERNAL_API_SECRET },
+      body: JSON.stringify({ job, min_level: minLevel }),
+      signal: AbortSignal.timeout(3000)
+    });
+    if (res.ok) return await res.json();
+  } catch (_) {}
+
+  const sk = job?.skills || [];
+  const matched = sk.filter(s => (s.level_pct || 0) >= minLevel).sort((a, b) => (b.level_pct || 0) - (a.level_pct || 0)).map(s => s.skill);
+  const gaps = sk.filter(s => (s.level_pct || 0) < minLevel).map(s => s.skill);
+  return { matched, gaps };
+}
+
+async function getOcrStatus() {
+  try {
+    const res = await fetch(`${PYTHON_SERVICE_URL}/internal/ocr/status`, { signal: AbortSignal.timeout(2000) });
+    if (res.ok) return await res.json();
+  } catch (_) {}
+  return {
+    tesseract_available: false,
+    llm_configured: Boolean(process.env.ANTHROPIC_API_KEY),
+    supported_categories: ['english_certificate', 'arabic_certificate', 'arabic_transcript', 'english_transcript']
+  };
+}
+
+async function extractDocumentOcr(payload) {
+  try {
+    const res = await fetch(`${PYTHON_SERVICE_URL}/internal/ocr/extract`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Token': config.INTERNAL_API_SECRET },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(30000)
+    });
+    if (res.ok) return await res.json();
+  } catch (_) {}
+
+  return {
+    doc_type: payload.doc_type,
+    source: 'manual_review_fallback',
+    fields: {},
+    data: null,
+    needs_review: true,
+    issues: ['ocr_service_offline'],
+    raw_text: '',
+    ocr_diagnostics: await getOcrStatus()
+  };
+}

@@ -18,6 +18,10 @@ const { handleFreeTestsRoutes } = require('./routes/freeTests');
 const { handleMarketRoutes } = require('./routes/market');
 const { handleDocumentRoutes } = require('./routes/documents');
 const { handleSystemRoutes } = require('./routes/system');
+const { handleCvRoutes } = require('./routes/cv');
+const { handleOcrRoutes } = require('./routes/ocr');
+const { handleReferenceLetterRoutes } = require('./routes/referenceLetters');
+const { handleSelfAssessmentRoutes } = require('./routes/selfAssessments');
 
 const WEB_DIR = path.join(config.ROOT_DIR, 'apps', 'web', 'public');
 
@@ -35,7 +39,7 @@ const MIME_TYPES = {
 const server = http.createServer(async (req, res) => {
   // Global CORS & Security Headers
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -95,6 +99,18 @@ const server = http.createServer(async (req, res) => {
       }
       if (pathName.startsWith('/api/v1/system')) {
         if (await handleSystemRoutes(req, res, pathName, method)) return;
+      }
+      if (pathName.startsWith('/api/v1/cv')) {
+        if (await handleCvRoutes(req, res, pathName, method, jsonBody)) return;
+      }
+      if (pathName.startsWith('/api/v1/ocr')) {
+        if (await handleOcrRoutes(req, res, pathName, method, jsonBody)) return;
+      }
+      if (pathName.startsWith('/api/v1/reference-letters')) {
+        if (handleReferenceLetterRoutes(req, res, pathName, method, jsonBody)) return;
+      }
+      if (pathName.startsWith('/api/v1/self-assessments')) {
+        if (handleSelfAssessmentRoutes(req, res, pathName, method, jsonBody)) return;
       }
 
       // If it's an API route and not matched:

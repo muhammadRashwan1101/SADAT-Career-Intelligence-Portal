@@ -184,6 +184,104 @@ function initDatabase() {
       student_id TEXT,
       details TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS cv_versions (
+      id TEXT PRIMARY KEY,
+      student_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      template TEXT DEFAULT 'modern',
+      layout TEXT DEFAULT 'graduate',
+      language TEXT DEFAULT 'en',
+      target_job_id TEXT,
+      target_role TEXT,
+      cv_data_json TEXT NOT NULL,
+      ats_report_json TEXT,
+      last_pdf_path TEXT,
+      last_docx_path TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS ocr_scans (
+      id TEXT PRIMARY KEY,
+      student_id TEXT NOT NULL,
+      doc_type TEXT NOT NULL,
+      original_filename TEXT NOT NULL,
+      stored_path TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      file_size INTEGER NOT NULL,
+      extraction_source TEXT,
+      raw_extracted_json TEXT,
+      corrected_data_json TEXT,
+      issues_json TEXT,
+      review_status TEXT DEFAULT 'extracted',
+      verified_by_institution INTEGER DEFAULT 0,
+      raw_text TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS reference_letters (
+      id TEXT PRIMARY KEY,
+      reference_code TEXT UNIQUE NOT NULL,
+      student_id TEXT NOT NULL,
+      category TEXT NOT NULL,
+      requested_author_name TEXT,
+      requested_author_department TEXT,
+      requested_author_custom TEXT,
+      author_reason TEXT,
+      assigned_author_name TEXT,
+      recipient_org TEXT NOT NULL,
+      recipient_name TEXT,
+      recipient_country TEXT,
+      recipient_department TEXT,
+      recipient_email TEXT,
+      opportunity_title TEXT NOT NULL,
+      application_purpose TEXT NOT NULL,
+      achievements TEXT,
+      projects_summary TEXT,
+      experience_summary TEXT,
+      skills_to_highlight TEXT,
+      additional_instructions TEXT,
+      preferred_language TEXT DEFAULT 'en',
+      requested_completion_date TEXT,
+      attached_cv_id TEXT,
+      attachments_json TEXT,
+      accuracy_confirmed INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'submitted',
+      student_additional_info TEXT,
+      internal_notes TEXT,
+      completed_letter_path TEXT,
+      completed_letter_filename TEXT,
+      authorized_by TEXT,
+      authorized_at TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS reference_letter_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      letter_id TEXT NOT NULL,
+      actor_id TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      from_status TEXT,
+      to_status TEXT,
+      note TEXT,
+      is_internal INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS self_assessments (
+      id TEXT PRIMARY KEY,
+      student_id TEXT NOT NULL,
+      assessment_type TEXT NOT NULL,
+      self_reported_result TEXT,
+      reflection_notes TEXT,
+      verified INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Check if initial seeding is needed

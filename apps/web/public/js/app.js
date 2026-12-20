@@ -43,6 +43,37 @@
     if (tabId === 'profileTab') renderProfileTab();
     if (tabId === 'roadmapTab') renderRoadmap();
     if (tabId === 'questionnaireTab') loadQuestionnaireResponses();
+    if (tabId === 'graduateDevTab' && window.GraduateDev) window.GraduateDev.render();
+
+    // Auto-close mobile drawer on selection
+    if (window.innerWidth <= 900) {
+      window.toggleSidebar(false);
+    }
+  };
+
+  window.toggleSidebar = function (forceState) {
+    const sidebar = document.getElementById('appSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (!sidebar) return;
+
+    if (window.innerWidth <= 900) {
+      const open = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('mobile-open');
+      sidebar.classList.toggle('mobile-open', open);
+      if (backdrop) backdrop.classList.toggle('active', open);
+    }
+  };
+
+  window.openGraduateDevTool = function (toolKey) {
+    window.switchTab('graduateDevTab');
+    if (window.GraduateDev) window.GraduateDev.setTool(toolKey);
+  };
+
+  window.getPortalContext = function () {
+    return {
+      studentId: currentStudentId,
+      studentData: activeStudentData,
+      evaluation: currentEvaluation
+    };
   };
 
   // -------------------------------------------------------------------------
@@ -58,6 +89,12 @@
     if (document.getElementById('profileTab')?.classList.contains('active')) {
       renderProfileTab();
     }
+    if (document.getElementById('graduateDevTab')?.classList.contains('active') && window.GraduateDev) {
+      window.GraduateDev.render(true);
+    }
+    if (document.getElementById('dashboardTab')?.classList.contains('active') && window.FacultyDashboards) {
+      window.FacultyDashboards.init();
+    }
   };
 
   // -------------------------------------------------------------------------
@@ -66,9 +103,24 @@
   async function init() {
     window.I18N.init();
 
+    // 0. Resolve authenticated / SSO student identity from URL or session cookie
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlStudentId = urlParams.get('studentId');
+    if (urlStudentId) {
+      currentStudentId = urlStudentId;
+    } else {
+      try {
+        const meRes = await fetch(`${API_BASE}/auth/me`);
+        if (meRes.ok) {
+          const meJson = await meRes.json();
+          if (meJson?.studentId) currentStudentId = meJson.studentId;
+        }
+      } catch (_) {}
+    }
+
     // 1. Fetch cohort list for student picker
     try {
-      const cohortRes = await fetch(`${API_BASE}/students/cohort`);
+      const cohortRes = await fetch(apiUrl('/students/cohort'));
       if (cohortRes.ok) {
         const cohortJson = await cohortRes.json();
         const select = document.getElementById('studentSelect');
@@ -124,11 +176,14 @@
 
   async function loadStudentData() {
     try {
-      const profRes = await fetch(apiUrl('/students/me'));
+      const [profRes, matchRes, recRes] = await Promise.all([
+        fetch(apiUrl('/students/me')),
+        fetch(apiUrl('/matching/me')),
+        fetch(apiUrl('/students/me/academic-records')),
+      ]);
       if (profRes.ok) activeStudentData = await profRes.json();
-
-      const matchRes = await fetch(apiUrl('/matching/me'));
       if (matchRes.ok) currentEvaluation = await matchRes.json();
+      if (recRes.ok) academicRecords = await recRes.json();
     } catch (err) {
       console.warn('API fetch failed, falling back to embedded dataset:', err);
       if (window.PLATFORM_DATA) {
@@ -166,7 +221,17 @@
     renderJobCards();
     renderMissingSkills();
     renderMarketCharts();
+    populateJobTrackFilter();
     renderExploreJobs();
+    if (document.getElementById('profileTab')?.classList.contains('active')) {
+      renderProfileTab();
+    }
+    if (document.getElementById('roadmapTab')?.classList.contains('active')) {
+      renderRoadmap();
+    }
+    if (document.getElementById('graduateDevTab')?.classList.contains('active') && window.GraduateDev) {
+      window.GraduateDev.render();
+    }
   };
 
   // -------------------------------------------------------------------------
@@ -237,7 +302,12 @@
       return;
     }
 
-    grid.innerHTML = jobs.map(jb => {
+    grid.innerHTML = jobs.map((jb, idx) => {
+      const pct = Math.max(0, Math.min(100, Number(jb.fit_pct) || 0));
+      const circ = 188.5;
+      const targetOffset = (circ * (1 - pct / 100)).toFixed(2);
+      const ringColor = pct >= 75 ? '#088A9E' : pct >= 50 ? '#183153' : '#D97706';
+      const staggerMs = idx * 60;
       const details = jb.skills_detail || [];
       const strong = details.filter(d => d.status === 'strong');
       const partial = details.filter(d => d.status === 'partial');
@@ -267,8 +337,16 @@
               <h3 class="job-title">${jb.title}</h3>
               <span class="job-company">${jb.company}</span>
             </div>
-            <div class="fit-circle">
-              <span class="fit-val">${jb.fit_pct}%</span>
+            <div class="fit-badge-wrap">
+              <div class="fit-circle" style="--target-offset: ${targetOffset}; --ring-color: ${ringColor}; --stagger: ${staggerMs}ms;">
+                <svg class="fit-ring-svg" viewBox="0 0 72 72" aria-hidden="true">
+                  <circle class="fit-ring-track" cx="36" cy="36" r="30"></circle>
+                  <circle class="fit-ring-progress" cx="36" cy="36" r="30"></circle>
+                </svg>
+                <div class="fit-circle-text">
+                  <span class="fit-val">${pct}%</span>
+                </div>
+              </div>
               <span class="fit-label">Fit</span>
             </div>
           </div>
@@ -399,40 +477,40 @@
           <h2 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.25rem;">${name}</h2>
           <div style="opacity: 0.8; font-size: 0.9rem; margin-bottom: 0.75rem;">
             <i class="fas fa-id-badge"></i> ${s.studentId || s.student_id} &nbsp;|&nbsp;
-            <i class="fas fa-university"></i> Faculty of Computers &amp; Information &nbsp;|&nbsp;
-            <i class="fas fa-calendar-alt"></i> Class of 2026
+            <i class="fas fa-university"></i> ${window.I18N.t('facultyName')} &nbsp;|&nbsp;
+            <i class="fas fa-calendar-alt"></i> ${window.I18N.t('classOf2026')}
           </div>
           <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
             <span style="background: rgba(255,255,255,0.15); padding: 0.35rem 0.9rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600;">
               <i class="fas fa-star"></i> GPA: ${gpa.toFixed(2)} / 4.00
             </span>
             <span style="background: rgba(255,255,255,0.15); padding: 0.35rem 0.9rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600;">
-              <i class="fas fa-award"></i> ${standingLabel} Standing
+              <i class="fas fa-award"></i> ${standingLabel}
             </span>
             <span style="background: rgba(255,255,255,0.15); padding: 0.35rem 0.9rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600;">
-              <i class="fas fa-book"></i> ${courses.length} Courses Completed
+              <i class="fas fa-book"></i> ${courses.length} ${window.I18N.t('coursesCompleted')}
             </span>
           </div>
         </div>
 
         <div style="min-width: 200px; flex: 1;">
-          <div style="font-size: 0.8rem; opacity: 0.8; margin-bottom: 0.5rem; font-weight: 600;">GPA PROGRESS</div>
+          <div style="font-size: 0.8rem; opacity: 0.8; margin-bottom: 0.5rem; font-weight: 600;">${window.I18N.t('gpaProgress')}</div>
           <div style="background: rgba(255,255,255,0.15); border-radius: 10px; height: 10px; overflow: hidden; margin-bottom: 0.5rem;">
             <div style="width: ${gpaBarWidth}%; height: 100%; background: rgba(255,255,255,0.8); border-radius: 10px;"></div>
           </div>
           <div style="font-size: 0.75rem; opacity: 0.7;">${gpa.toFixed(2)} / 4.00 &nbsp;–&nbsp; ${standingLabel}</div>
 
           ${currentEvaluation?.topJobs?.[0] ? `
-            <div style="margin-top: 1rem; font-size: 0.8rem; opacity: 0.8; font-weight: 600;">SKILL READINESS (Top Match Job)</div>
+            <div style="margin-top: 1rem; font-size: 0.8rem; opacity: 0.8; font-weight: 600;">${window.I18N.t('skillReadinessTopJob')}</div>
             <div style="display: flex; gap: 0.5rem; margin-top: 0.4rem; flex-wrap: wrap;">
               <span style="background: rgba(72,199,120,0.25); border: 1px solid rgba(72,199,120,0.5); padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.75rem;">
-                ✓ ${strongCount} Strong
+                ✓ ${strongCount} ${window.I18N.t('strongSkills')}
               </span>
               <span style="background: rgba(255,183,77,0.25); border: 1px solid rgba(255,183,77,0.5); padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.75rem;">
-                ◑ ${partialCount} Developing
+                ◑ ${partialCount} ${window.I18N.t('developingSkills')}
               </span>
               <span style="background: rgba(255,82,82,0.25); border: 1px solid rgba(255,82,82,0.5); padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.75rem;">
-                ✗ ${missingCount} Missing
+                ✗ ${missingCount} ${window.I18N.t('missingSkills')}
               </span>
             </div>
           ` : ''}
@@ -441,23 +519,23 @@
 
       <!-- Academic Record & Transcript -->
       <div class="section-header">
-        <h2><i class="fas fa-scroll"></i> Official Academic Transcript</h2>
-        <p>Institutional 4-year course records from Faculty of Computers and Information.</p>
+        <h2><i class="fas fa-scroll"></i> ${window.I18N.t('profileAcademicRecord')}</h2>
+        <p>${window.I18N.t('officialTranscriptDesc')}</p>
       </div>
 
       ${courses.length === 0 ? '<p class="text-muted">Loading transcript...</p>' : Object.entries(byYear).sort(([a],[b]) => a-b).map(([yr, clist]) => `
         <div style="margin-bottom: 1.5rem;">
           <div style="font-weight: 700; color: var(--navy-deep); font-size: 0.9rem; margin-bottom: 0.5rem; padding: 0.4rem 0.75rem; background: var(--ice-blue); border-radius: var(--radius-sm);">
-            <i class="fas fa-calendar"></i> Year ${yr}
+            <i class="fas fa-calendar"></i> ${window.I18N.t('yearLabel')} ${yr}
           </div>
           <div class="data-table-card" style="margin: 0;">
             <table class="custom-table">
               <thead>
                 <tr>
-                  <th>Course ID</th>
-                  <th>Course Title</th>
-                  <th>Credit Hours</th>
-                  <th>Mark (0–100)</th>
+                  <th>${window.I18N.t('courseCode')}</th>
+                  <th>${window.I18N.t('courseName')}</th>
+                  <th>${window.I18N.t('creditHours')}</th>
+                  <th>${window.I18N.t('courseMark')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -465,7 +543,7 @@
                   <tr>
                     <td><strong>${c.course_id}</strong></td>
                     <td>${c.course_name}</td>
-                    <td>${c.credit_hours} hrs</td>
+                    <td>${c.credit_hours} ${window.I18N.t('hrsLabel')}</td>
                     <td><strong style="color: ${c.mark >= 85 ? 'var(--status-strong)' : c.mark >= 65 ? 'var(--ocean-blue)' : 'var(--status-developing)'};">${c.mark}</strong></td>
                   </tr>
                 `).join('')}
@@ -558,7 +636,7 @@
     const container = document.getElementById('roadmapList');
     if (!container) return;
 
-    container.innerHTML = '<p class="text-muted"><i class="fas fa-spinner fa-spin"></i> Calculating personalized roadmap...</p>';
+    container.innerHTML = `<p class="text-muted"><i class="fas fa-spinner fa-spin"></i> ${window.I18N.t('roadmapLoading')}</p>`;
 
     try {
       const res = await fetch(apiUrl('/recommendations/me'));
@@ -566,16 +644,14 @@
         const json = await res.json();
         const recs = json.recommendations || [];
         if (recs.length === 0) {
-          container.innerHTML = '<p class="text-muted">No pending skill gaps! Your profile strongly covers your top opportunities.</p>';
+          container.innerHTML = `<p class="text-muted">${window.I18N.t('roadmapNoGaps')}</p>`;
           return;
         }
 
-        // Parse affected jobs from job_id field (stored as JSON array)
         container.innerHTML = `
-          <div style="margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: var(--ice-blue); border-radius: var(--radius-md); border-left: 4px solid var(--ocean-blue);">
+          <div class="roadmap-summary-banner">
             <i class="fas fa-info-circle" style="color: var(--ocean-blue);"></i>
-            <strong style="color: var(--navy-deep);"> ${recs.length} unique skill gaps identified</strong>, 
-            ranked by estimated fit gain. Each recommendation applies to multiple jobs.
+            <span><strong style="color: var(--navy-deep);">${recs.length}</strong> ${window.I18N.t('roadmapInfo')}</span>
           </div>
           ${recs.map((r, idx) => {
             let affectedJobs = [];
@@ -586,38 +662,35 @@
             const gainColor = gain >= 10 ? 'var(--status-strong)' : gain >= 5 ? 'var(--ocean-blue)' : 'var(--slate)';
 
             return `
-              <div class="roadmap-item-card" style="position: relative;">
-                <div style="position: absolute; top: 1rem; right: 1rem; font-size: 1.5rem; font-weight: 800; color: ${gainColor}; opacity: 0.15;">
-                  #${idx + 1}
-                </div>
-
-                <div style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 0.75rem;">
-                  <div style="flex: 1;">
-                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap;">
+              <div class="roadmap-item-card" style="border-left-color: ${gainColor}; border-right-color: ${gainColor};">
+                <div class="roadmap-card-row">
+                  <div style="flex: 1; min-width: 240px;">
+                    <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.55rem; flex-wrap: wrap;">
+                      <span class="roadmap-rank-pill">#${idx + 1}</span>
                       <span class="roadmap-skill-badge">${r.skill}</span>
                       <span class="cause-tag"><i class="fas fa-circle-exclamation"></i> ${r.cause}</span>
-                      ${gain > 0 ? `<span class="gain-badge" style="background: ${gainColor}; color: white;">+${gain} pts Fit Gain</span>` : ''}
+                      ${gain > 0 ? `<span class="gain-badge" style="background: ${gainColor}; color: white;">+${gain} ${window.I18N.t('fitGainLabel')}</span>` : ''}
                     </div>
 
-                    <p style="font-size: 0.95rem; color: var(--navy-deep); font-weight: 600; margin-bottom: 0.4rem;">
+                    <p style="font-size: 0.95rem; color: var(--navy-deep); font-weight: 600; margin-bottom: 0.45rem;">
                       <i class="fas fa-circle-chevron-right" style="color: var(--ocean-blue);"></i> ${r.action_name}
                     </p>
-                    <div style="font-size: 0.78rem; color: var(--slate); margin-bottom: 0.5rem;">
-                      <strong>Provider:</strong> ${r.action_provider} &nbsp;•&nbsp; <strong>Cost:</strong> ${r.action_cost}
+                    <div style="font-size: 0.8rem; color: var(--slate); margin-bottom: 0.6rem;">
+                      <strong>${window.I18N.t('providerLabel')}</strong> ${r.action_provider} &nbsp;•&nbsp; <strong>${window.I18N.t('costLabel')}</strong> ${r.action_cost}
                     </div>
 
                     ${affectedJobs.length > 0 ? `
-                      <div style="font-size: 0.75rem; color: var(--slate);">
-                        <strong><i class="fas fa-briefcase"></i> Improves compatibility for:</strong>
-                        <div style="margin-top: 0.3rem; display: flex; flex-wrap: wrap; gap: 0.3rem;">
-                          ${affectedJobs.slice(0, 5).map(j => `<span style="background: var(--ice-blue); padding: 0.15rem 0.5rem; border-radius: 10px; font-size: 0.72rem;">${j}</span>`).join('')}
-                          ${affectedJobs.length > 5 ? `<span style="font-size: 0.72rem; color: var(--slate);">+${affectedJobs.length - 5} more</span>` : ''}
+                      <div style="font-size: 0.78rem; color: var(--slate);">
+                        <strong><i class="fas fa-briefcase"></i> ${window.I18N.t('roadmapAffects')}</strong>
+                        <div style="margin-top: 0.35rem; display: flex; flex-wrap: wrap; gap: 0.35rem;">
+                          ${affectedJobs.slice(0, 5).map(j => `<span style="background: var(--ice-blue); padding: 0.2rem 0.55rem; border-radius: 10px; font-size: 0.74rem; color: var(--navy-deep);">${j}</span>`).join('')}
+                          ${affectedJobs.length > 5 ? `<span style="font-size: 0.74rem; color: var(--slate); padding: 0.2rem 0.35rem;">+${affectedJobs.length - 5} ${window.I18N.t('moreLabel')}</span>` : ''}
                         </div>
                       </div>
                     ` : ''}
                   </div>
 
-                  <select class="form-control" style="font-size: 0.8rem; padding: 0.4rem 0.6rem; min-width: 130px; flex-shrink: 0;"
+                  <select class="form-control roadmap-status-select"
                     onchange="window.updateRoadmapStatus(${r.id}, this.value)">
                     <option value="suggested" ${r.status === 'suggested' ? 'selected' : ''}>${window.I18N.t('statusSuggested')}</option>
                     <option value="planned" ${r.status === 'planned' ? 'selected' : ''}>${window.I18N.t('statusPlanned')}</option>
@@ -647,45 +720,8 @@
   // 7. Render Market Intelligence Charts
   // -------------------------------------------------------------------------
   async function renderMarketCharts() {
-    const skillsChart = document.getElementById('marketSkillsChart');
-    const roleChart = document.getElementById('roleSummaryChart');
-
-    if (skillsChart) {
-      try {
-        const res = await fetch(`${API_BASE}/market/skills`);
-        if (res.ok) {
-          const json = await res.json();
-          const topSkills = json.skills.slice(0, 10);
-          skillsChart.innerHTML = topSkills.map(sk => `
-            <div class="bar-row">
-              <span class="bar-label">${sk.skill}</span>
-              <div class="bar-track">
-                <div class="bar-fill-demand" style="width: ${sk.demand_entry_pct}%;" title="Demand: ${sk.demand_entry_pct}%"></div>
-                <div class="bar-fill-cohort" style="width: ${sk.cohort_ready_pct}%;" title="Readiness: ${sk.cohort_ready_pct}%"></div>
-              </div>
-              <span class="bar-val">${sk.demand_entry_pct}%</span>
-            </div>
-          `).join('');
-        }
-      } catch (_) {}
-    }
-
-    if (roleChart) {
-      try {
-        const res = await fetch(`${API_BASE}/market/roles`);
-        if (res.ok) {
-          const json = await res.json();
-          roleChart.innerHTML = json.roles.map(r => `
-            <div class="bar-row">
-              <span class="bar-label">${r.role}</span>
-              <div class="bar-track">
-                <div class="bar-fill-demand" style="width: ${r.cohort_mean_match}%;" title="Cohort Mean: ${r.cohort_mean_match}%"></div>
-              </div>
-              <span class="bar-val">${r.cohort_mean_match}%</span>
-            </div>
-          `).join('');
-        }
-      } catch (_) {}
+    if (window.FacultyDashboards) {
+      await window.FacultyDashboards.init();
     }
   }
 
@@ -718,7 +754,7 @@
           <span class="job-chip"><i class="fas fa-briefcase"></i> ${jb.years_exp_min !== null ? jb.years_exp_min + ' Yrs Exp' : 'Entry Level'}</span>
         </div>
         <p style="font-size: 0.8rem; color: var(--slate); margin-bottom: 1rem;">
-          <strong>Requirements:</strong> ${jb.technical_requirements}
+          <strong>${window.I18N.t('requirementsLabel')}</strong> ${jb.technical_requirements}
         </p>
         <a href="${jb.url}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="margin-top: auto;">
           <i class="fab fa-linkedin"></i> ${window.I18N.t('applyJob')}
@@ -1000,7 +1036,7 @@
               <i class="fas fa-graduation-cap" style="font-size: 2rem; color: white;"></i>
             </div>
             <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--navy-deep); margin-bottom: 0.5rem;">Welcome, ${name.split(' ')[0]}! 👋</h2>
-            <p style="color: var(--slate); font-size: 0.95rem;">Your SADAT Career Intelligence profile is ready.</p>
+            <p style="color: var(--slate); font-size: 0.95rem;">Your Sadat Academy Careers Portal profile is ready.</p>
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem;">
             <div style="background: var(--ice-blue); border-radius: var(--radius-md); padding: 1.25rem; text-align: center;">
@@ -1042,7 +1078,7 @@
                     <td style="padding: 0.5rem 0.75rem;">${c.course_name}</td>
                     <td style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 700; color: ${c.mark >= 85 ? 'var(--status-strong)' : c.mark >= 65 ? 'var(--ocean-blue)' : 'var(--status-developing)'};">${c.mark}</td>
                   </tr>
-                `).join('') : '<tr><td colspan="2" style="padding: 0.75rem; color: var(--slate); text-align: center;">Loading your transcript...</td></tr>'}
+                `).join('') : '<tr><td colspan="2" style="padding: 0.75rem; color: var(--slate); text-align: center;">No transcript courses recorded yet.</td></tr>'}
                 <tr style="background: var(--ice-blue);">
                   <td style="padding: 0.5rem 0.75rem; color: var(--slate); font-style: italic;" colspan="2">
                     + ${Math.max(0, (academicRecords?.totalCourses || 0) - 5)} more courses... View full transcript in Profile tab.
@@ -1090,8 +1126,8 @@
             <button class="btn btn-outline" style="flex: 1; display: flex; align-items: center; gap: 0.5rem; justify-content: center;" onclick="window.onboardFinish('profile')">
               <i class="fas fa-upload"></i> Upload CV
             </button>
-            <button class="btn btn-outline" style="flex: 1; display: flex; align-items: center; gap: 0.5rem; justify-content: center; opacity: 0.5; cursor: not-allowed;" disabled title="Coming Soon">
-              <i class="fas fa-wand-magic-sparkles"></i> AI CV Builder <span style="font-size: 0.65rem; background: var(--ocean-blue); color: white; padding: 0.1rem 0.4rem; border-radius: 8px;">Soon</span>
+            <button class="btn btn-outline" style="flex: 1; display: flex; align-items: center; gap: 0.5rem; justify-content: center;" onclick="window.onboardFinish('cvBuilder')">
+              <i class="fas fa-wand-magic-sparkles"></i> AI CV Builder
             </button>
           </div>
 
@@ -1126,6 +1162,10 @@
     if (overlay) overlay.remove();
     if (dest === 'questionnaire') window.switchTab('questionnaireTab');
     else if (dest === 'profile') window.switchTab('profileTab');
+    else if (dest === 'cvBuilder') {
+      window.switchTab('graduateDevTab');
+      if (window.GraduateDev) window.GraduateDev.setTool('cvBuilder');
+    }
     else window.switchTab('matchesTab');
   };
 

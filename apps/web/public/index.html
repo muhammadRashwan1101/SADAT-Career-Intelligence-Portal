@@ -3,26 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SADAT – Student Career Intelligence & Skills Growth Portal</title>
-  <!-- Google Fonts: Plus Jakarta Sans (EN) & IBM Plex Sans Arabic (AR) -->
+  <title>Sadat Academy Careers Portal</title>
+  <!-- Google Fonts: Cairo, IBM Plex Sans Arabic, Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="bg-retro-grid">
+<body>
 
   <!-- Header -->
   <header class="app-header">
     <div class="header-container">
       <div class="brand">
+        <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" onclick="window.toggleSidebar()" title="Toggle Navigation">
+          <i class="fas fa-bars"></i>
+        </button>
         <div class="brand-logo">
-          <i class="fas fa-graduation-cap"></i>
+          <img class="logo" src="./logo.jpg" alt="Sadat Academy Logo" />
         </div>
         <div class="brand-text">
-          <h1><span data-i18n="appName">SADAT</span> <span data-i18n="appSubName">CAREER INTELLIGENCE</span></h1>
+          <h1><span data-i18n="appName">SADAT ACADEMY</span> <span data-i18n="appSubName">CAREERS PORTAL</span></h1>
           <p data-i18n="appTagline">Academic Career Guidance & Skills Growth Portal</p>
         </div>
       </div>
@@ -52,38 +55,56 @@
         </div>
       </div>
     </div>
-
-    <!-- Navigation Tabs -->
-    <nav class="nav-tabs-bar">
-      <div class="tabs-container">
-        <button class="nav-tab active" data-tab="matchesTab" onclick="window.switchTab('matchesTab')">
-          <i class="fas fa-bullseye"></i> <span data-i18n="tabMatches">Top 10 Job Matches</span>
-        </button>
-        <button class="nav-tab" data-tab="profileTab" onclick="window.switchTab('profileTab')">
-          <i class="fas fa-file-invoice"></i> <span data-i18n="tabProfile">Student Profile & Transcript</span>
-        </button>
-        <button class="nav-tab" data-tab="questionnaireTab" onclick="window.switchTab('questionnaireTab')">
-          <i class="fas fa-clipboard-check"></i> <span data-i18n="tabQuestionnaire">Experience & Questionnaire</span>
-        </button>
-        <button class="nav-tab" data-tab="missingSkillsTab" onclick="window.switchTab('missingSkillsTab')">
-          <i class="fas fa-vial-circle-check"></i> <span data-i18n="tabMissingSkills">14 Missing Skills & Tests</span>
-          <span class="tab-pill">14 Skills</span>
-        </button>
-        <button class="nav-tab" data-tab="roadmapTab" onclick="window.switchTab('roadmapTab')">
-          <i class="fas fa-road"></i> <span data-i18n="tabRoadmap">Fit Improvement Roadmap</span>
-        </button>
-        <button class="nav-tab" data-tab="dashboardTab" onclick="window.switchTab('dashboardTab')">
-          <i class="fas fa-chart-line"></i> <span data-i18n="tabDashboard">Market & Cohort Intelligence</span>
-        </button>
-        <button class="nav-tab" data-tab="allJobsTab" onclick="window.switchTab('allJobsTab')">
-          <i class="fas fa-briefcase"></i> <span data-i18n="tabExploreJobs">Explore Market Jobs</span> (169)
-        </button>
-      </div>
-    </nav>
   </header>
 
-  <!-- Main Container -->
-  <main class="app-main">
+  <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="window.toggleSidebar(false)"></div>
+
+  <!-- App Shell: Collapsible Left Sidebar + Main Content -->
+  <div class="app-shell">
+    <aside id="appSidebar" class="app-sidebar" aria-label="Portal Navigation">
+      <div class="sidebar-section-label" data-i18n="navMenuTitle">NAVIGATION</div>
+      <button class="nav-tab active" data-tab="matchesTab" onclick="window.switchTab('matchesTab')">
+        <i class="fas fa-bullseye"></i> <span class="nav-tab-label" data-i18n="tabMatches">Top 10 Job Matches</span>
+      </button>
+      <button class="nav-tab" data-tab="profileTab" onclick="window.switchTab('profileTab')">
+        <i class="fas fa-file-invoice"></i> <span class="nav-tab-label" data-i18n="tabProfile">Student Profile & Transcript</span>
+      </button>
+      <button class="nav-tab" data-tab="questionnaireTab" onclick="window.switchTab('questionnaireTab')">
+        <i class="fas fa-clipboard-check"></i> <span class="nav-tab-label" data-i18n="tabQuestionnaire">Experience & Questionnaire</span>
+      </button>
+      <button class="nav-tab" data-tab="missingSkillsTab" onclick="window.switchTab('missingSkillsTab')">
+        <i class="fas fa-vial-circle-check"></i> <span class="nav-tab-label" data-i18n="tabMissingSkills">14 Missing Skills & Tests</span>
+        <span class="tab-pill">14</span>
+      </button>
+      <button class="nav-tab" data-tab="roadmapTab" onclick="window.switchTab('roadmapTab')">
+        <i class="fas fa-road"></i> <span class="nav-tab-label" data-i18n="tabRoadmap">Fit Improvement Roadmap</span>
+      </button>
+      <button class="nav-tab" data-tab="dashboardTab" onclick="window.switchTab('dashboardTab')">
+        <i class="fas fa-chart-line"></i> <span class="nav-tab-label" data-i18n="tabDashboard">Market & Cohort Intelligence</span>
+      </button>
+      <button class="nav-tab" data-tab="allJobsTab" onclick="window.switchTab('allJobsTab')">
+        <i class="fas fa-briefcase"></i> <span class="nav-tab-label" data-i18n="tabExploreJobs">Explore Market Jobs</span>
+        <span class="tab-pill">169</span>
+      </button>
+      <button class="nav-tab" data-tab="graduateDevTab" onclick="window.switchTab('graduateDevTab')">
+        <i class="fas fa-compass"></i> <span class="nav-tab-label" data-i18n="tabGraduateDev">Graduate Development</span>
+      </button>
+
+      <div class="sidebar-portal-switcher">
+        <div class="sidebar-section-label" data-i18n="switchPortalTitle">SWITCH PORTAL</div>
+        <a href="http://localhost:5173/student" class="nav-tab sidebar-portal-link" title="Graduates Affairs Portal">
+          <i class="fas fa-graduation-cap"></i>
+          <span class="nav-tab-label" data-i18n="goToGraduatesAffairs">Graduates Affairs</span>
+        </a>
+        <a href="http://localhost:5173/portal" class="nav-tab" title="Portal Selector">
+          <i class="fas fa-layer-group"></i>
+          <span class="nav-tab-label" data-i18n="portalSelectorLink">Portal Selector</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Container -->
+    <main class="app-main">
 
     <!-- TAB 1: TOP 10 MATCHING JOBS -->
     <section id="matchesTab" class="tab-pane active">
@@ -94,7 +115,7 @@
               <span class="status-dot"></span>
               <span data-i18n="activeClass">Live 2026 Graduating Class • Evidence Engine Active</span>
             </div>
-            <h2><span data-i18n="heroTitlePrefix">Career Intelligence Profile:</span> <span id="heroStudentName">Adam Gamal Samir</span></h2>
+            <h2><span data-i18n="heroTitlePrefix">Careers Portal Profile:</span> <span id="heroStudentName">Adam Gamal Samir</span></h2>
             <p data-i18n="heroDesc">
               Evaluated against 169 real Egyptian tech market job postings using official 4-year transcripts, verified credentials, and evidence-weighted algorithms.
             </p>
@@ -194,10 +215,9 @@
                 <i class="fas fa-upload"></i> Upload CV (PDF / DOCX)
               </button>
             </div>
-            <button type="button" class="btn btn-outline" disabled style="width: 100%; opacity: 0.55; cursor: not-allowed; display: flex; align-items: center; justify-content: center; gap: 0.5rem;" title="Coming Soon">
+            <button type="button" class="btn btn-primary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem;" onclick="window.openGraduateDevTool('cvBuilder')">
               <i class="fas fa-wand-magic-sparkles"></i>
-              AI CV Builder
-              <span style="background: var(--ocean-blue); color: white; font-size: 0.65rem; padding: 0.15rem 0.5rem; border-radius: 10px; font-weight: 700;">COMING SOON</span>
+              <span data-i18n="openAiCvBuilder">Open AI CV Builder</span>
             </button>
           </div>
 
@@ -228,30 +248,9 @@
       <div id="roadmapList"></div>
     </section>
 
-    <!-- TAB 6: MARKET & COHORT DASHBOARD -->
+    <!-- TAB 6: MARKET & COHORT DASHBOARDS (Job Market & Student Grades) -->
     <section id="dashboardTab" class="tab-pane">
-      <div class="section-header">
-        <h2><i class="fas fa-chart-line"></i> <span data-i18n="marketDashboardTitle">Egyptian Tech Market & Cohort Intelligence</span></h2>
-        <p data-i18n="marketDashboardDesc">Grounded empirical analytics comparing employer demand across 169 real tech jobs with Sadat Academy cohort capabilities.</p>
-      </div>
-
-      <!-- Market vs Cohort Skills Chart -->
-      <div class="chart-box">
-        <div class="chart-header">
-          <h3 data-i18n="marketVsCohort">Market Demand vs Cohort Readiness Gap</h3>
-          <p>Dark Blue: Employer Demand (Entry-level ads) • Teal: Cohort Readiness (S $\ge$ 50%)</p>
-        </div>
-        <div id="marketSkillsChart"></div>
-      </div>
-
-      <!-- Role Profiles Benchmarks -->
-      <div class="chart-box">
-        <div class="chart-header">
-          <h3 data-i18n="roleSummaryTitle">Role Alignment & Compatibility Benchmarks</h3>
-          <p>Cohort Mean Match % vs Best Student Match % across 13 tech specializations.</p>
-        </div>
-        <div id="roleSummaryChart"></div>
-      </div>
+      <div id="facultyDashboardsRoot"></div>
     </section>
 
     <!-- TAB 7: EXPLORE ALL 169 JOBS -->
@@ -276,7 +275,13 @@
       <div id="exploreJobsGrid" class="job-grid"></div>
     </section>
 
+    <!-- TAB 8: GRADUATE DEVELOPMENT HUB (CV Builder, OCR Scanner, Reference Letters, Mensa IQ, Sakinorva) -->
+    <section id="graduateDevTab" class="tab-pane">
+      <div id="graduateDevRoot"></div>
+    </section>
+
   </main>
+  </div>
 
   <!-- Footer -->
   <footer class="app-footer">
@@ -297,5 +302,7 @@
   <script src="js/embedded_data.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/dashboards.js"></script>
+  <script src="js/graduate_dev.js"></script>
 </body>
 </html>
