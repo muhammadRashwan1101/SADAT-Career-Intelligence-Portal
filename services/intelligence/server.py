@@ -76,7 +76,7 @@ class IntelligenceRequestHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
         super().end_headers()
         
-     def authorized(self):
+    def authorized(self):
         secret = os.getenv("INTERNAL_API_SECRET")
         if not secret or self.path == "/health":
             return True
@@ -84,7 +84,7 @@ class IntelligenceRequestHandler(SimpleHTTPRequestHandler):
             return True
         self.send_json({"error": "Unauthorized"}, 401)
         return False
-         
+
     def do_OPTIONS(self):
         self.send_response(200)
         self.end_headers()
@@ -96,8 +96,9 @@ class IntelligenceRequestHandler(SimpleHTTPRequestHandler):
         self.wfile.write(json.dumps(data, default=default_json, ensure_ascii=False).encode("utf-8"))
 
     def do_GET(self):
-        if not self.authorized(): return
-            
+        if not self.authorized():
+            return
+
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
@@ -202,8 +203,9 @@ class IntelligenceRequestHandler(SimpleHTTPRequestHandler):
         self.send_json({"error": f"Path {path} not found"}, 404)
 
     def do_POST(self):
-        if not self.authorized(): return
-            
+        if not self.authorized():
+            return
+
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
